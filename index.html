@@ -136,23 +136,22 @@ nav{width:100%;display:flex;justify-content:space-between;align-items:center;pad
 .overlay-sub{font-size:.82rem;color:var(--green-mid);margin-bottom:12px;}
 
 /* ── GARDEN ── */
-#gardenScreen{background:#f1f8f2;min-height:100vh;padding:0;max-width:480px;width:100%;}
-.garden-topbar{width:100%;display:flex;justify-content:flex-end;align-items:center;padding:16px 18px 14px;border-bottom:1px solid rgba(183,228,199,.5);}
-.garden-count{font-size:.72rem;color:var(--green-mid);}
-.garden-scroll-wrap{width:100%;overflow-y:auto;padding:14px;}
-.garden-grid-topview{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%;}
-.gtv-cell{aspect-ratio:1;border-radius:var(--radius-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;overflow:hidden;transition:transform .14s;}
-.gtv-cell.has-tree{background:linear-gradient(145deg,#d4edda,#b7e4c7);box-shadow:var(--shadow-sm);}
-.gtv-cell.has-tree:active{transform:scale(.92);}
-.gtv-cell.dead-tree{background:linear-gradient(145deg,#ece6df,#d9cec5);}
-.gtv-cell.empty-cell{background:rgba(183,228,199,.2);border:1.5px dashed rgba(82,183,136,.25);}
-.gtv-emoji{font-size:26px;line-height:1;}
-.gtv-label{font-size:.5rem;color:var(--green-deep);text-align:center;line-height:1.4;padding:0 2px;}
-.gtv-cell.dead-tree .gtv-label{color:#8a7060;}
-.gtv-tip{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:rgba(10,30,18,.88);color:#d8f3dc;font-size:.58rem;white-space:nowrap;padding:4px 8px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:20;font-family:'Noto Serif TC',serif;}
-.gtv-cell:hover .gtv-tip{opacity:1;}
-.garden-legend{padding:10px 14px 20px;display:flex;gap:12px;flex-wrap:wrap;color:var(--green-mid);font-size:.66rem;}
-.garden-legend span{display:flex;align-items:center;gap:3px;}
+#gardenScreen{background:#17251d;min-height:100vh;padding:0 0 40px;max-width:480px;width:100%;}
+.garden-topbar{width:100%;display:flex;justify-content:flex-end;align-items:center;padding:16px 18px 14px;}
+.garden-count{font-size:.72rem;color:#b7e4c7;}
+.iso-wrap{width:100%;overflow:hidden;position:relative;}
+.iso-stage{position:absolute;top:0;left:50%;width:470px;height:385px;margin-left:-235px;transform-origin:top center;}
+.iso-ground{position:absolute;left:75px;top:55px;width:320px;height:320px;transform-style:preserve-3d;transform:rotateX(55deg) rotateZ(-45deg);
+  background-color:#96bf4a;background-image:conic-gradient(rgba(255,255,255,.07) 25%,transparent 0 50%,rgba(255,255,255,.07) 0 75%,transparent 0);}
+.iso-side{position:absolute;background-color:#6b4a2b;}
+.iso-front{left:0;top:100%;width:320px;height:34px;transform-origin:top;transform:rotateX(-90deg);
+  background-image:linear-gradient(#7fa83c 0 8px,transparent 8px),radial-gradient(circle,#8a6339 4px,transparent 5px);background-size:100% 100%,22px 15px;}
+.iso-left{top:0;right:100%;width:34px;height:320px;transform-origin:right;transform:rotateY(-90deg);
+  background-image:linear-gradient(to left,#6c9234 0 8px,transparent 8px),radial-gradient(circle,#755231 4px,transparent 5px);background-size:100% 100%,15px 22px;background-color:#573b23;}
+.iso-tree{position:absolute;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%;transform:translateZ(8px) rotateZ(45deg) rotateX(-55deg);}
+.iso-tree svg{display:block;width:100%;height:100%;overflow:visible;}
+.iso-info{min-height:22px;text-align:center;font-size:.78rem;color:#d8f3dc;padding:6px 14px;}
+.garden-legend{justify-content:center;padding:10px 14px 20px;display:flex;gap:14px;color:#95d5b2;font-size:.66rem;}
 
 /* ── STATS ── */
 .stats-section{width:100%;background:var(--surface);border-radius:var(--radius-md);padding:16px;margin-bottom:12px;box-shadow:var(--shadow-sm);}
@@ -247,11 +246,14 @@ nav{width:100%;display:flex;justify-content:space-between;align-items:center;pad
   <div class="garden-topbar">
     <div class="garden-count" id="gardenCount">0 棵樹</div>
   </div>
-  <div class="garden-scroll-wrap">
-    <div class="garden-grid-topview" id="gardenGridTV"></div>
+  <div class="iso-wrap" id="isoWrap">
+    <div class="iso-stage" id="isoStage">
+      <div class="iso-ground" id="isoGround"></div>
+    </div>
   </div>
+  <div class="iso-info" id="isoInfo" aria-live="polite"></div>
   <div class="garden-legend">
-    <span>🌱 空地</span><span>🌳 成功種植</span><span>🥀 放棄枯死</span>
+    <span>🌳 成功種植</span><span>🥀 放棄枯死</span>
   </div>
 </div>
 
@@ -504,10 +506,10 @@ function openCustomModal() {
   backdrop.innerHTML = `
     <div class="custom-modal">
       <div class="custom-modal-title">自訂時間</div>
-      <div class="custom-modal-val" id="customValDisplay">${customMinutes}</div>
-      <div class="custom-modal-unit">分鐘</div>
-      <input class="custom-slider" type="range" min="5" max="90" value="${customMinutes}" id="customSlider"
-        oninput="document.getElementById('customValDisplay').textContent=this.value">
+      <div class="custom-modal-val" id="customValDisplay">${customMinutes<1?30:customMinutes}</div>
+      <div class="custom-modal-unit" id="customUnit">${customMinutes<1?'秒':'分鐘'}</div>
+      <input class="custom-slider" type="range" min="0" max="90" value="${customMinutes<1?0:customMinutes}" id="customSlider"
+        oninput="previewCustom(this.value)">
       <div class="custom-modal-btns">
         <button class="custom-cancel" onclick="closeCustomModal()">取消</button>
         <button class="custom-confirm" onclick="confirmCustomTime()">確認</button>
@@ -517,20 +519,26 @@ function openCustomModal() {
   backdrop.addEventListener('click', e=>{ if(e.target===backdrop) closeCustomModal(); });
 }
 
+// 滑桿 0 代表 30 秒，其餘為分鐘數
+function previewCustom(v) {
+  document.getElementById('customValDisplay').textContent=Number(v)===0?30:v;
+  document.getElementById('customUnit').textContent=Number(v)===0?'秒':'分鐘';
+}
+
 function closeCustomModal() {
   const el = document.getElementById('customModalBackdrop');
   if(el) el.remove();
 }
 
 function confirmCustomTime() {
-  const val = parseInt(document.getElementById('customSlider').value);
+  const val = parseInt(document.getElementById('customSlider').value) || 0.5;
   customMinutes = val;
   closeCustomModal();
   curMode = val;
   document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
   const btn = document.getElementById('customModeBtn');
   btn.classList.add('active');
-  btn.textContent = val;
+  btn.textContent = val<1 ? '30秒' : val;
   showTime(val*60);
 }
 
@@ -594,7 +602,7 @@ function finishFocus() {
   if(el) { void el.offsetWidth; el.classList.add('tree-boom'); }
 
   burstPetals();
-  const entry={tree:selTree.id,emoji:selTree.emoji,name:selTree.name,mins:Math.round(totalTime/60),date:todayStr(),dead:false};
+  const entry={tree:selTree.id,emoji:selTree.emoji,name:selTree.name,mins:totalTime/60,date:todayStr(),dead:false};
   const minsBefore=totalFocusMins();
   garden.push(entry); save(); saveToSupabase(entry);
   const unlocked=TREES.filter(t=>!isUnlocked(t,minsBefore)&&isUnlocked(t));
@@ -667,7 +675,7 @@ function endBreak() {
   go('timer');
   showTime(curMode*60); setRing(0);
   document.getElementById('statusMsg').textContent='休息結束';
-  showModal('🌱','休息結束！',`要開始下一輪 ${curMode} 分鐘專注嗎？`,[
+  showModal('🌱','休息結束！',`要開始下一輪 ${curMode<1?'30 秒':curMode+' 分鐘'}專注嗎？`,[
     {text:'先不要', onClick:resetUI},
     {text:'開始下一輪', primary:true, onClick:startFocus}
   ]);
@@ -847,27 +855,65 @@ function resetUI() {
 // ─────────────────────────────────────────
 // GARDEN
 // ─────────────────────────────────────────
+// 樹的 SVG（60×75，樹根在底部中央）
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const P=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const L=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const TRUNK=P('M26 72L28 42h4l2 30z','#8a5a34');
+const crown=(a,b,c)=>C(18,38,13,a)+C(42,38,13,a)+C(30,25,17,b)+C(24,21,7,c);
+const pine=(a,b,c)=>TRUNK+P('M7 62L30 32l23 30q-23 7-46 0z',a)+P('M11 46L30 18l19 28q-19 6-38 0z',b)+P('M16 30L30 5l14 25q-14 5-28 0z',c);
+const dots=(pts,r,f)=>pts.map(p=>C(p[0],p[1],r,f)).join('');
+const SPOTS=[[16,34],[29,16],[43,31],[30,36],[21,24],[40,44]];
+const TREE_SVG={
+  oak:()=>TRUNK+crown('#4f8a34','#65a640','#86c153'),
+  sakura:()=>L('M30 72Q22 55 31 43M29 54L16 40M31 48L44 36','#4a2028',5)+crown('#ee9fc0','#f6bcd4','#fde0ec')+dots(SPOTS,2,'#fff'),
+  pine:()=>pine('#2f6b3f','#3b814b','#4c9a5a'),
+  clover:()=>L('M30 72Q33 55 30 38','#3f7d32',4)+dots([[30,20],[18,32],[42,32],[30,44]],12,'#48a54a')+C(30,32,5,'#a7dd7c'),
+  rose:()=>TRUNK+crown('#2f6e3b','#3d8749','#56a35c')+dots(SPOTS,4.5,'#d62f4b')+dots(SPOTS,1.8,'#ff8a9b'),
+  vine:()=>L('M14 72V22M46 72V22M10 24H50','#8a5a34',4)+crown('#5c9138','#73aa45','#92c25a')+[[18,42],[41,40],[30,30]].map(([x,y])=>dots([[x-4,y],[x+4,y],[x,y],[x-2,y+6],[x+2,y+6],[x,y+11]],3.6,'#8e4fc4')).join(''),
+  cactus:()=>L('M30 68V14','#3f8f5a',15)+L('M29 46H15V30M31 54H46V36','#4ba368',9)+L('M30 66V14','#77c58c',2)+C(30,7,4,'#ff8fb1'),
+  mushroom:()=>P('M22 72q4-18 3-32h10q-1 14 3 32z','#f3e6cc')+P('M5 44Q8 12 30 12T55 44Q30 52 5 44z','#d9482f')+dots([[18,32],[31,21],[43,35],[29,39]],4,'#fff3e0'),
+  xmas:()=>pine('#1f5c3a','#27704a','#33865a')+dots([[20,56],[38,58],[24,40],[37,37],[30,24]],3,'#ff5d5d')+dots([[31,52],[30,35]],3,'#ffd166')+P('M30 0l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z','#ffd166'),
+  bamboo:()=>L('M20 72V16M31 72V8M42 72V24','#7cae3f',6)+L('M17 52h6M17 32h6M28 46h6M28 26h6M39 54h6M39 38h6','#4f7d28',2)+L('M20 20L8 14M31 14l14-8M42 30l13-4M20 40L9 36','#58963a',4),
+  sunflower:()=>L('M30 72V32','#4f8a34',5)+P('M30 56Q12 44 10 54q8 10 20 2zM30 50q18-12 20-2-8 10-20 2z','#65a640')+dots([[30,9],[41,13],[46,24],[41,35],[30,39],[19,35],[14,24],[19,13]],7,'#ffc933')+C(30,24,12,'#7a4a22'),
+  palm:()=>L('M34 72Q38 48 29 26','#9a6b3c',7)+L('M29 24Q14 12 4 30M29 24Q18 2 6 8M29 24Q34 0 50 8M29 24Q48 14 56 34','#3f9a52',7)+dots([[25,29],[34,29]],4.5,'#7a4a22'),
+  dead:()=>L('M30 72V28M30 50L15 34V24M30 42L46 28V16M30 30L22 14M15 34L6 32M46 28l9-1','#8b7560',4.5)
+};
+
 function renderGarden() {
-  const grid=document.getElementById('gardenGridTV');
+  const ground=document.getElementById('isoGround');
   const alive=garden.filter(t=>!t.dead);
   document.getElementById('gardenCount').textContent=`${alive.length} 棵 · 共 ${garden.length} 次`;
-  grid.innerHTML='';
-  const TOTAL=Math.max(Math.ceil((garden.length+5)/5)*5,20);
-  for(let i=0;i<TOTAL;i++){
-    const cell=document.createElement('div');
-    const entry=garden[i];
-    if(entry){
-      const tDef=TREES.find(x=>x.id===entry.tree);
-      const tName=entry.name||(tDef?tDef.name:'未知');
-      const tEmoji=entry.dead?'🥀':(entry.emoji||(tDef?tDef.emoji:'🌳'));
-      cell.className='gtv-cell '+(entry.dead?'dead-tree':'has-tree');
-      cell.innerHTML=`<div class="gtv-tip">${tName}・${entry.date}・${entry.mins}分${entry.dead?' 💀':'✓'}</div><div class="gtv-emoji">${tEmoji}</div><div class="gtv-label">${tName}<br>${entry.mins}分</div>`;
-    } else {
-      cell.className='gtv-cell empty-cell';
-    }
-    grid.appendChild(cell);
-  }
+  document.getElementById('isoInfo').textContent=garden.length?'點一下樹看紀錄':'完成第一次專注，種下第一棵樹';
+  let n=6;
+  while(n*n<garden.length) n+=2;
+  const cell=320/n, w=cell*1.15, h=w*1.25;
+  ground.style.backgroundSize=`${cell*2}px ${cell*2}px`;
+  ground.innerHTML='<div class="iso-side iso-front"></div><div class="iso-side iso-left"></div>';
+  garden.forEach((entry,i)=>{
+    const row=Math.floor(i/n), col=i%n;
+    const tDef=TREES.find(x=>x.id===entry.tree);
+    const name=entry.name||(tDef?tDef.name:'未知');
+    const el=document.createElement('button');
+    el.className='iso-tree';
+    el.style.cssText=`width:${w}px;height:${h}px;left:${(col+.5)*cell-w/2}px;top:${(row+.5)*cell-h}px;z-index:${row+n-col};`;
+    el.innerHTML=`<svg viewBox="0 0 60 75"><ellipse cx="30" cy="71" rx="17" ry="5" fill="#000" opacity=".18"/>${TREE_SVG[entry.dead?'dead':(TREE_SVG[entry.tree]?entry.tree:'oak')]()}</svg>`;
+    const info=`${name}・${entry.date}・${entry.mins} 分鐘・${entry.dead?'枯死':'成功'}`;
+    el.setAttribute('aria-label',info);
+    el.onclick=()=>{ document.getElementById('isoInfo').textContent=info; };
+    ground.appendChild(el);
+  });
+  fitGarden();
 }
+
+// 依手機寬度縮放整座浮島
+function fitGarden() {
+  const wrap=document.getElementById('isoWrap');
+  const k=Math.min((wrap.clientWidth||Math.min(window.innerWidth,480))/470,1);
+  document.getElementById('isoStage').style.transform=`scale(${k})`;
+  wrap.style.height=(385*k)+'px';
+}
+window.addEventListener('resize',fitGarden);
 
 // ─────────────────────────────────────────
 // STATS
