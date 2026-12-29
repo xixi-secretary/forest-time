@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>森林時光</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b4332">
@@ -37,10 +37,6 @@ body{font-family:'Noto Serif TC',serif;background:var(--bg);min-height:100vh;dis
 .auth-msg.ok{color:var(--green-mid);}
 
 /* ── NAV ── */
-.logout-btn{padding:4px 10px;border-radius:var(--radius-pill);border:1.5px solid var(--green-pale);background:transparent;font-family:'Noto Serif TC',serif;font-size:.68rem;color:var(--green-mid);cursor:pointer;}
-nav{width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 20px;position:sticky;top:0;z-index:50;background:rgba(237,247,240,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(183,228,199,.4);}
-.logo{font-size:1.1rem;font-weight:600;letter-spacing:.04em;color:var(--green-deep);}
-.nav-tabs{display:flex;gap:3px;background:rgba(255,255,255,.65);border-radius:var(--radius-pill);padding:3px;}
 .nav-tab{padding:6px 16px;border-radius:var(--radius-pill);border:none;background:transparent;font-family:'Noto Serif TC',serif;font-size:.76rem;color:var(--green-mid);cursor:pointer;transition:all .22s;white-space:nowrap;}
 .nav-tab.active{background:var(--green-deep);color:#fff;box-shadow:0 2px 8px rgba(27,67,50,.2);}
 
@@ -140,13 +136,13 @@ nav{width:100%;display:flex;justify-content:space-between;align-items:center;pad
 .garden-topbar{width:100%;display:flex;justify-content:flex-end;align-items:center;padding:16px 18px 14px;}
 .garden-count{font-size:.72rem;color:#b7e4c7;}
 .iso-wrap{width:100%;overflow:hidden;position:relative;}
-.iso-stage{position:absolute;top:0;left:50%;width:470px;height:385px;margin-left:-235px;transform-origin:top center;}
-.iso-ground{position:absolute;left:75px;top:55px;width:320px;height:320px;transform-style:preserve-3d;transform:rotateX(55deg) rotateZ(-45deg);
+.iso-stage{position:absolute;top:0;left:50%;transform-origin:top center;}
+.iso-ground{--g:192px;position:absolute;width:var(--g);height:var(--g);background-size:128px 128px;transform-style:preserve-3d;transform:rotateX(55deg) rotateZ(-45deg);
   background-color:#96bf4a;background-image:conic-gradient(rgba(255,255,255,.07) 25%,transparent 0 50%,rgba(255,255,255,.07) 0 75%,transparent 0);}
 .iso-side{position:absolute;background-color:#6b4a2b;}
-.iso-front{left:0;top:100%;width:320px;height:34px;transform-origin:top;transform:rotateX(-90deg);
+.iso-front{left:0;top:100%;width:var(--g);height:34px;transform-origin:top;transform:rotateX(-90deg);
   background-image:linear-gradient(#7fa83c 0 8px,transparent 8px),radial-gradient(circle,#8a6339 4px,transparent 5px);background-size:100% 100%,22px 15px;}
-.iso-left{top:0;right:100%;width:34px;height:320px;transform-origin:right;transform:rotateY(-90deg);
+.iso-left{top:0;right:100%;width:34px;height:var(--g);transform-origin:right;transform:rotateY(-90deg);
   background-image:linear-gradient(to left,#6c9234 0 8px,transparent 8px),radial-gradient(circle,#755231 4px,transparent 5px);background-size:100% 100%,15px 22px;background-color:#573b23;}
 .iso-tree{position:absolute;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%;transform:translateZ(8px) rotateZ(45deg) rotateX(-55deg);}
 .iso-tree svg{display:block;width:100%;height:100%;overflow:visible;}
@@ -178,6 +174,39 @@ nav{width:100%;display:flex;justify-content:space-between;align-items:center;pad
 .fav-meta{display:flex;justify-content:space-between;margin-top:5px;}
 .fav-cnt{font-size:.66rem;color:var(--green-mid);}
 .fav-mins{font-size:.66rem;color:var(--green-light);}
+
+/* ── 版面與字級 ── */
+.app-header{width:100%;display:flex;justify-content:center;padding:calc(14px + env(safe-area-inset-top,0px)) 20px 14px;position:sticky;top:0;z-index:50;background:var(--bg);}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:100;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--green-pale);}
+.nav-tab{flex:1;max-width:150px;min-height:48px;font-size:14px;}
+.screen,#gardenScreen{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));}
+#gardenScreen{min-height:0;}
+body.on-garden,body.on-garden .app-header{background:#17251d;}
+body.on-garden .logo{color:#d8f3dc;}
+.auth-input,.auth-btn{min-height:44px;font-size:16px;}
+.auth-toggle{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.auth-sub,.auth-msg,.custom-modal-title,.custom-modal-unit{font-size:14px;}
+.mode-btn{min-height:44px;min-width:56px;padding:5px 14px;font-size:16px;}
+.btn,.custom-modal-btns button,#fgModal button{min-height:44px;font-size:15px!important;}
+.custom-slider{height:44px;background:linear-gradient(var(--green-pale),var(--green-pale)) center/100% 6px no-repeat;}
+.status-msg,.overlay-sub,.fg-text,.custom-modal [style*="font-size:.82rem"],#rankList>div:not(.fav-card),#fgModal [style*="font-size:.82rem"]{font-size:14px!important;}
+.tree-picker{grid-auto-columns:88px;}
+.picker-item{width:88px;min-height:80px;}
+.picker-item .mini-name{font-size:12px;}
+.garden-count,.garden-legend{font-size:13px;}
+.iso-info{font-size:14px;}
+.today-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;padding:8px 16px;}
+.today-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px;border-radius:var(--radius-sm);background:rgba(255,255,255,.07);color:#95d5b2;font-size:13px;}
+.today-card b{font-family:'Lora',serif;font-size:1.6rem;color:#d8f3dc;}
+.stats-section h3,.stat-card .s-lbl,.fav-cnt,.fav-mins{font-size:12px;}
+.fav-mins{color:var(--green-mid);}
+.fav-name{font-size:15px;}
+.bar-day,.bar-min{font-size:11px;white-space:nowrap;}
+.bar-min{min-height:16px;}
+.chart{height:128px;gap:4px;}
+.bar-col{min-width:34px;}
+.bar{flex-shrink:0;}
+.logout-btn{width:100%;min-height:48px;border-radius:var(--radius-pill);border:1.5px solid var(--green-pale);background:var(--surface);font-family:'Noto Serif TC',serif;font-size:15px;color:var(--green-mid);cursor:pointer;}
 </style>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -198,16 +227,14 @@ nav{width:100%;display:flex;justify-content:space-between;align-items:center;pad
   </div>
 </div>
 
-<nav>
+<header class="app-header">
   <div class="logo">🌲 森林時光</div>
-  <div style="display:flex;align-items:center;gap:8px;">
-    <div class="nav-tabs">
-      <button class="nav-tab active" onclick="go('timer')">種樹</button>
-      <button class="nav-tab" onclick="go('garden')">花園</button>
-      <button class="nav-tab" onclick="go('stats')">統計</button>
-    </div>
-    <button class="logout-btn" onclick="logout()">登出</button>
-  </div>
+</header>
+
+<nav class="bottom-nav">
+  <button class="nav-tab active" onclick="go('timer')">種樹</button>
+  <button class="nav-tab" onclick="go('garden')">花園</button>
+  <button class="nav-tab" onclick="go('stats')">統計</button>
 </nav>
 
 <!-- TIMER -->
@@ -252,6 +279,10 @@ nav{width:100%;display:flex;justify-content:space-between;align-items:center;pad
     </div>
   </div>
   <div class="iso-info" id="isoInfo" aria-live="polite"></div>
+  <div class="today-row">
+    <div class="today-card"><b id="gTodayTree">0</b><span>今日種植（棵）</span></div>
+    <div class="today-card"><b id="gTodayMin">0</b><span>今日專注（分鐘）</span></div>
+  </div>
   <div class="garden-legend">
     <span>🌳 成功種植</span><span>🥀 放棄枯死</span>
   </div>
@@ -276,6 +307,7 @@ nav{width:100%;display:flex;justify-content:space-between;align-items:center;pad
     <h3>最愛的樹</h3>
     <div class="fav-tree-cards" id="rankList"></div>
   </div>
+  <button class="logout-btn" onclick="logout()">登出</button>
 </div>
 
 <!-- OVERLAY -->
@@ -410,6 +442,8 @@ function go(tab) {
   });
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(tab+'Screen').classList.add('active');
+  document.body.classList.toggle('on-garden', tab==='garden');
+  window.scrollTo(0,0);
   if(tab==='garden') renderGarden();
   if(tab==='stats')  renderStats();
 }
@@ -885,9 +919,14 @@ function renderGarden() {
   const alive=garden.filter(t=>!t.dead);
   document.getElementById('gardenCount').textContent=`${alive.length} 棵 · 共 ${garden.length} 次`;
   document.getElementById('isoInfo').textContent=garden.length?'點一下樹看紀錄':'完成第一次專注，種下第一棵樹';
-  let n=6;
-  while(n*n<garden.length) n+=2;
-  const cell=320/n, w=cell*1.15, h=w*1.25;
+  const today=alive.filter(t=>t.date===todayStr());
+  document.getElementById('gTodayTree').textContent=today.length;
+  document.getElementById('gTodayMin').textContent=today.reduce((a,t)=>a+(Number(t.mins)||0),0);
+  // 3 棵以內 3x3，之後 4x4、5x5…依數量擴大；格子大小固定
+  const n=garden.length<=3?3:Math.max(4,Math.ceil(Math.sqrt(garden.length)));
+  const cell=64, w=cell*1.15, h=w*1.25;
+  ground.style.setProperty('--g',(n*cell)+'px');
+  ground.dataset.n=n;
   ground.style.backgroundSize=`${cell*2}px ${cell*2}px`;
   ground.innerHTML='<div class="iso-side iso-front"></div><div class="iso-side iso-left"></div>';
   garden.forEach((entry,i)=>{
@@ -909,9 +948,15 @@ function renderGarden() {
 // 依手機寬度縮放整座浮島
 function fitGarden() {
   const wrap=document.getElementById('isoWrap');
-  const k=Math.min((wrap.clientWidth||Math.min(window.innerWidth,480))/470,1);
-  document.getElementById('isoStage').style.transform=`scale(${k})`;
-  wrap.style.height=(385*k)+'px';
+  const stage=document.getElementById('isoStage');
+  const ground=document.getElementById('isoGround');
+  const g=(Number(ground.dataset.n)||3)*64;
+  const W=g*1.414+8, H=g*.811+130, cy=90+g*.405;
+  const k=Math.min((wrap.clientWidth||Math.min(window.innerWidth,480))/W,1);
+  stage.style.width=W+'px'; stage.style.height=H+'px'; stage.style.marginLeft=(-W/2)+'px';
+  ground.style.left=((W-g)/2)+'px'; ground.style.top=(cy-g/2)+'px';
+  stage.style.transform=`scale(${k})`;
+  wrap.style.height=(H*k)+'px';
 }
 window.addEventListener('resize',fitGarden);
 
