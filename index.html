@@ -1054,13 +1054,15 @@ function save(){ localStorage.setItem('fg_garden2',JSON.stringify(garden)); }
 
 async function saveToSupabase(entry) {
   if(!currentUser) return;
-  await sb.from('garden').insert({user_id:currentUser.id,tree:entry.tree,emoji:entry.emoji,name:entry.name,mins:entry.mins,date:entry.date,dead:entry.dead});
+  const {error}=await sb.from('garden').insert({user_id:currentUser.id,tree:entry.tree,emoji:entry.emoji,name:entry.name,mins:entry.mins,date:entry.date,dead:entry.dead});
+  if(error){ console.error('garden insert failed',error); alert('紀錄儲存失敗，請檢查網路後重新登入'); }
 }
 
 async function loadFromSupabase() {
   if(!currentUser) return;
   const {data,error}=await sb.from('garden').select('*').order('created_at');
-  if(!error&&data){ garden=data.map(r=>({tree:r.tree,emoji:r.emoji,name:r.name,mins:r.mins,date:r.date,dead:r.dead})); save(); }
+  if(!error&&data&&data.length>0){ garden=data.map(r=>({tree:r.tree,emoji:r.emoji,name:r.name,mins:r.mins,date:r.date,dead:r.dead})); save(); }
+  else if(!error&&data&&data.length===0){ garden=JSON.parse(localStorage.getItem('fg_garden2')||'[]'); }
 }
 
 // ─────────────────────────────────────────
