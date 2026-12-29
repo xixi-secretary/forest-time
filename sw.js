@@ -1,4 +1,4 @@
-const CACHE = 'forest-v1';
+const CACHE = 'forest-v2';
 const ASSETS = [
   './',
   './index.html',
