@@ -145,7 +145,7 @@ body{font-family:'Noto Serif TC',serif;background:var(--bg);min-height:100vh;dis
 .iso-left{top:0;right:100%;width:34px;height:var(--g);transform-origin:right;transform:rotateY(-90deg);
   background-image:linear-gradient(to left,#6c9234 0 8px,transparent 8px),radial-gradient(circle,#755231 4px,transparent 5px);background-size:100% 100%,15px 22px;background-color:#573b23;}
 .iso-tree{position:absolute;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%;transform:translateZ(8px) rotateZ(45deg) rotateX(-55deg);}
-.iso-tree svg{display:block;width:100%;height:100%;overflow:visible;}
+.iso-tree svg{display:block;position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;}
 .iso-info{min-height:22px;text-align:center;font-size:.78rem;color:#d8f3dc;padding:6px 14px;}
 .garden-legend{justify-content:center;padding:10px 14px 20px;display:flex;gap:14px;color:#95d5b2;font-size:.66rem;}
 
@@ -176,13 +176,12 @@ body{font-family:'Noto Serif TC',serif;background:var(--bg);min-height:100vh;dis
 .fav-mins{font-size:.66rem;color:var(--green-light);}
 
 /* ── 版面與字級 ── */
-.app-header{width:100%;display:flex;justify-content:center;padding:calc(14px + env(safe-area-inset-top,0px)) 20px 14px;position:sticky;top:0;z-index:50;background:var(--bg);}
+body{padding-top:env(safe-area-inset-top,0px);}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:100;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--green-pale);}
 .nav-tab{flex:1;max-width:150px;min-height:48px;font-size:14px;}
 .screen,#gardenScreen{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));}
 #gardenScreen{min-height:0;}
-body.on-garden,body.on-garden .app-header{background:#17251d;}
-body.on-garden .logo{color:#d8f3dc;}
+body.on-garden{background:#17251d;}
 .auth-input,.auth-btn{min-height:44px;font-size:16px;}
 .auth-toggle{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;}
 .auth-sub,.auth-msg,.custom-modal-title,.custom-modal-unit{font-size:14px;}
@@ -226,10 +225,6 @@ body.on-garden .logo{color:#d8f3dc;}
     <div class="auth-msg" id="authMsg"></div>
   </div>
 </div>
-
-<header class="app-header">
-  <div class="logo">🌲 森林時光</div>
-</header>
 
 <nav class="bottom-nav">
   <button class="nav-tab active" onclick="go('timer')">種樹</button>
@@ -914,6 +909,11 @@ const TREE_SVG={
   dead:()=>L('M30 72V28M30 50L15 34V24M30 42L46 28V16M30 30L22 14M15 34L6 32M46 28l9-1','#8b7560',4.5)
 };
 
+// 各樹種樹幹底部在 SVG (60x75) 中的座標，未列出者為 [30,72]
+const TREE_BASE={palm:[34,73],cactus:[30,75]};
+// 樹浮在草皮上方 8px（避免陰影被地面遮住），沿視線方向補回位移，讓樹幹底部對準格子中心
+const TREE_LIFT=8, TREE_SHIFT=TREE_LIFT*Math.tan(55*Math.PI/180)/Math.SQRT2;
+
 function renderGarden() {
   const ground=document.getElementById('isoGround');
   const alive=garden.filter(t=>!t.dead);
@@ -922,8 +922,8 @@ function renderGarden() {
   const today=alive.filter(t=>t.date===todayStr());
   document.getElementById('gTodayTree').textContent=today.length;
   document.getElementById('gTodayMin').textContent=today.reduce((a,t)=>a+(Number(t.mins)||0),0);
-  // 3 棵以內 3x3，之後 4x4、5x5…依數量擴大；格子大小固定
-  const n=garden.length<=3?3:Math.max(4,Math.ceil(Math.sqrt(garden.length)));
+  // 種滿才擴：9 棵以內 3x3、16 棵以內 4x4、25 棵以內 5x5…；格子大小固定
+  const n=Math.max(3,Math.ceil(Math.sqrt(garden.length)));
   const cell=64, w=cell*1.15, h=w*1.25;
   ground.style.setProperty('--g',(n*cell)+'px');
   ground.dataset.n=n;
@@ -935,8 +935,11 @@ function renderGarden() {
     const name=entry.name||(tDef?tDef.name:'未知');
     const el=document.createElement('button');
     el.className='iso-tree';
-    el.style.cssText=`width:${w}px;height:${h}px;left:${(col+.5)*cell-w/2}px;top:${(row+.5)*cell-h}px;z-index:${row+n-col};`;
-    el.innerHTML=`<svg viewBox="0 0 60 75"><ellipse cx="30" cy="71" rx="17" ry="5" fill="#000" opacity=".18"/>${TREE_SVG[entry.dead?'dead':(TREE_SVG[entry.tree]?entry.tree:'oak')]()}</svg>`;
+    const kind=entry.dead?'dead':(TREE_SVG[entry.tree]?entry.tree:'oak');
+    const [bx,by]=TREE_BASE[kind]||[30,72];
+    const ox=w*bx/60, oy=h*by/75;
+    el.style.cssText=`width:${w}px;height:${h}px;left:${(col+.5)*cell-ox-TREE_SHIFT}px;top:${(row+.5)*cell-oy+TREE_SHIFT}px;transform-origin:${ox}px ${oy}px;z-index:${row+n-col};`;
+    el.innerHTML=`<svg viewBox="0 0 60 75"><ellipse cx="30" cy="71" rx="17" ry="5" fill="#000" opacity=".18"/>${TREE_SVG[kind]()}</svg>`;
     const info=`${name}・${entry.date}・${entry.mins} 分鐘・${entry.dead?'枯死':'成功'}`;
     el.setAttribute('aria-label',info);
     el.onclick=()=>{ document.getElementById('isoInfo').textContent=info; };
@@ -1050,19 +1053,90 @@ function spawnParticle(emoji) {
 // ─────────────────────────────────────────
 function todayStr(){ return dateStr(new Date()); }
 function dateStr(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
-function save(){ localStorage.setItem('fg_garden2',JSON.stringify(garden)); }
+function save(){ localStorage.setItem('fg_garden2',JSON.stringify(garden)); if(currentUser) localStorage.setItem('fg_garden2_owner',currentUser.id); }
+
+// 尚未上傳的紀錄依帳號分開保存，上傳成功才移除
+const pendingKey=uid=>'fg_pending_'+uid;
+function readList(key){ try{ return JSON.parse(localStorage.getItem(key))||[]; }catch(e){ return []; } }
+function addPending(uid,entries){
+  const add=entries.map(e=>({...e,_id:Date.now().toString(36)+Math.random().toString(36).slice(2)}));
+  localStorage.setItem(pendingKey(uid),JSON.stringify(readList(pendingKey(uid)).concat(add)));
+}
+const toRecord=r=>({tree:r.tree,emoji:r.emoji,name:r.name,mins:r.mins,date:r.date,dead:r.dead});
+
+function errorText(error){
+  return [error.message, error.code&&'code: '+error.code, error.details&&'details: '+error.details, error.hint&&'hint: '+error.hint].filter(Boolean).join('\n')||String(error);
+}
+const shownErrors=new Set();
+function reportError(title,error,always){
+  console.error(title,error);
+  const text=title+'\n'+errorText(error);
+  if(always||!shownErrors.has(text)){ shownErrors.add(text); alert(text); }
+}
+
+// 一次只跑一個上傳程序，避免重複寫入
+let syncChain=Promise.resolve();
+function flushPending(always=false){
+  syncChain=syncChain.then(async()=>{
+    if(!currentUser) return;
+    const uid=currentUser.id;
+    let failed=null;
+    for(const item of readList(pendingKey(uid))){
+      if(!currentUser||currentUser.id!==uid) return;
+      let error;
+      try{ ({error}=await sb.from('garden').insert({user_id:uid,...toRecord(item)})); }catch(e){ error=e; }
+      if(error){ failed=failed||error; continue; }
+      localStorage.setItem(pendingKey(uid),JSON.stringify(readList(pendingKey(uid)).filter(x=>x._id!==item._id)));
+    }
+    if(failed) reportError('紀錄上傳失敗（已保留在本機，下次登入自動補傳）',failed,always);
+  }).catch(e=>console.error('sync failed',e));
+  return syncChain;
+}
 
 async function saveToSupabase(entry) {
   if(!currentUser) return;
-  const {error}=await sb.from('garden').insert({user_id:currentUser.id,tree:entry.tree,emoji:entry.emoji,name:entry.name,mins:entry.mins,date:entry.date,dead:entry.dead});
-  if(error){ console.error('garden insert failed',error); alert('紀錄儲存失敗，請檢查網路後重新登入'); }
+  addPending(currentUser.id,[entry]);
+  await flushPending(true);
+}
+
+async function fetchCloud(){
+  try{ return await sb.from('garden').select('*').order('created_at'); }catch(error){ return {error}; }
+}
+
+// 舊版只存在本機、雲端沒有的紀錄，第一次執行時列入待上傳
+function adoptLegacy(uid,cloud){
+  if(localStorage.getItem('fg_migrated')) return;
+  const owner=localStorage.getItem('fg_garden2_owner');
+  if(owner&&owner!==uid) return;
+  const key=r=>JSON.stringify([r.tree,Number(r.mins),r.date,!!r.dead]);
+  const count={};
+  cloud.concat(readList(pendingKey(uid))).forEach(r=>{ count[key(r)]=(count[key(r)]||0)+1; });
+  const missing=readList('fg_garden2').filter(r=>{ if(count[key(r)]){ count[key(r)]--; return false; } return true; });
+  if(missing.length) addPending(uid,missing);
+  localStorage.setItem('fg_migrated','1');
 }
 
 async function loadFromSupabase() {
   if(!currentUser) return;
-  const {data,error}=await sb.from('garden').select('*').order('created_at');
-  if(!error&&data&&data.length>0){ garden=data.map(r=>({tree:r.tree,emoji:r.emoji,name:r.name,mins:r.mins,date:r.date,dead:r.dead})); save(); }
-  else if(!error&&data&&data.length===0){ garden=JSON.parse(localStorage.getItem('fg_garden2')||'[]'); }
+  const uid=currentUser.id;
+  await syncChain;
+  let res=await fetchCloud();
+  if(!res.error){
+    adoptLegacy(uid,res.data||[]);
+    await flushPending();
+    res=await fetchCloud();
+  }
+  if(!currentUser||currentUser.id!==uid) return;
+  const pending=readList(pendingKey(uid)).map(toRecord);
+  if(res.error){
+    reportError('雲端紀錄讀取失敗（先顯示本機紀錄）',res.error);
+    const owner=localStorage.getItem('fg_garden2_owner');
+    const cached=(!owner||owner===uid)?readList('fg_garden2'):[];
+    garden=cached.length?cached:pending;
+    return;
+  }
+  garden=(res.data||[]).map(toRecord).concat(pending);
+  save();
 }
 
 // ─────────────────────────────────────────
@@ -1122,12 +1196,6 @@ async function initApp(session) {
   currentUser=session.user;
   document.getElementById('authScreen').style.display='none';
   await loadFromSupabase();
-  const local=JSON.parse(localStorage.getItem('fg_garden2')||'[]');
-  if(local.length>0&&garden.length===0){
-    for(const entry of local){await saveToSupabase(entry);}
-    await loadFromSupabase();
-    localStorage.removeItem('fg_garden2');
-  }
   garden=garden.map(e=>{
     if(!e.name||!e.emoji){const tDef=TREES.find(x=>x.id===e.tree);if(tDef){e.name=e.name||tDef.name;e.emoji=e.emoji||tDef.emoji;}}
     return e;
