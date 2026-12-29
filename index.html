@@ -108,6 +108,8 @@ nav{width:100%;display:flex;justify-content:space-between;align-items:center;pad
 .picker-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 6px 7px;border-radius:14px;border:2px solid transparent;cursor:pointer;background:var(--surface2);transition:all .18s;width:68px;user-select:none;}
 .picker-item:hover{border-color:var(--green-pale);background:#fff;}
 .picker-item.selected{border-color:var(--green-mid);background:#fff;box-shadow:var(--shadow-sm);}
+.picker-item.locked{opacity:.6;cursor:not-allowed;}
+.picker-item.locked:hover{border-color:transparent;background:var(--surface2);}
 .picker-item .mini-tree{font-size:28px;line-height:1;}
 .picker-item .mini-name{font-size:.58rem;color:var(--green-mid);text-align:center;line-height:1.3;}
 
@@ -308,18 +310,23 @@ drawSoil();
 // stage0 = empty, soil canvas handles it
 const TREES = [
   { id:'oak',      emoji:'🌳', name:'橡樹',   emojis:['','🌱','🪴','🌳','🌳'], glow:'#52b788' },
-  { id:'sakura',   emoji:'🌸', name:'櫻花',   emojis:['','🌱','🪴','🌸','🌸'], glow:'#f9a8d4' },
+  { id:'sakura',   emoji:'🌸', name:'櫻花',   emojis:['','🌱','🪴','🌸','🌸'], glow:'#f9a8d4', hours:40 },
   { id:'pine',     emoji:'🌲', name:'松樹',   emojis:['','🌱','🪴','🌲','🌲'], glow:'#52b788' },
   { id:'clover',   emoji:'🍀', name:'四葉草', emojis:['','🌱','🪴','☘️','🍀'], glow:'#52b788' },
-  { id:'rose',     emoji:'🌹', name:'玫瑰',   emojis:['','🌱','🪴','🌷','🌹'], glow:'#f87171' },
-  { id:'vine',     emoji:'🍇', name:'葡萄藤', emojis:['','🌱','🪴','🍃','🍇'], glow:'#c084fc' },
-  { id:'cactus',   emoji:'🌵', name:'仙人掌', emojis:['','🌱','🪴','🌵','🌵'], glow:'#52b788' },
-  { id:'mushroom', emoji:'🍄', name:'蘑菇',   emojis:['','🌱','🪴','🍄','🍄'], glow:'#fb923c' },
-  { id:'xmas',     emoji:'🎄', name:'聖誕樹', emojis:['','🌱','🪴','🎄','🎄'], glow:'#e2e8f0' },
-  { id:'bamboo',   emoji:'🎋', name:'竹子',   emojis:['','🌱','🪴','🎍','🎋'], glow:'#52b788' },
-  { id:'sunflower',emoji:'🌻', name:'向日葵', emojis:['','🌱','🪴','🌻','🌻'], glow:'#fbbf24' },
-  { id:'palm',     emoji:'🌴', name:'椰子樹', emojis:['','🌱','🪴','🌴','🌴'], glow:'#52b788' },
+  { id:'rose',     emoji:'🌹', name:'玫瑰',   emojis:['','🌱','🪴','🌷','🌹'], glow:'#f87171', hours:20 },
+  { id:'vine',     emoji:'🍇', name:'葡萄藤', emojis:['','🌱','🪴','🍃','🍇'], glow:'#c084fc', hours:30 },
+  { id:'cactus',   emoji:'🌵', name:'仙人掌', emojis:['','🌱','🪴','🌵','🌵'], glow:'#52b788', hours:3 },
+  { id:'mushroom', emoji:'🍄', name:'蘑菇',   emojis:['','🌱','🪴','🍄','🍄'], glow:'#fb923c', hours:5 },
+  { id:'xmas',     emoji:'🎄', name:'聖誕樹', emojis:['','🌱','🪴','🎄','🎄'], glow:'#e2e8f0', hours:50 },
+  { id:'bamboo',   emoji:'🎋', name:'竹子',   emojis:['','🌱','🪴','🎍','🎋'], glow:'#52b788', hours:15 },
+  { id:'sunflower',emoji:'🌻', name:'向日葵', emojis:['','🌱','🪴','🌻','🌻'], glow:'#fbbf24', hours:1 },
+  { id:'palm',     emoji:'🌴', name:'椰子樹', emojis:['','🌱','🪴','🌴','🌴'], glow:'#52b788', hours:10 },
 ];
+
+// ── 解鎖：累積成功專注時數（枯死不算） ──
+function totalFocusMins(){ return garden.filter(t=>!t.dead).reduce((a,t)=>a+(Number(t.mins)||0),0); }
+function isUnlocked(t, mins=totalFocusMins()){ return mins>=(t.hours||0)*60; }
+function hoursLeft(t){ return Math.ceil((t.hours*60-totalFocusMins())/6)/10; } // 無條件進位到 0.1 小時
 
 // font sizes per stage
 const STAGE_FS = ['0px','40px','52px','64px','78px'];
@@ -411,10 +418,21 @@ function go(tab) {
 function buildPicker() {
   const wrap = document.getElementById('treePicker');
   wrap.innerHTML = '';
+  if(phase==='idle' && !isUnlocked(selTree)) selTree=TREES[0];
   TREES.forEach(t => {
     const d = document.createElement('div');
     d.className = 'picker-item'+(t.id===selTree.id?' selected':'');
     d.innerHTML = `<div class="mini-tree">${t.emoji}</div><div class="mini-name">${t.name}</div>`;
+    if(!isUnlocked(t)){
+      d.classList.add('locked');
+      d.setAttribute('aria-disabled','true');
+      d.innerHTML = `<div class="mini-tree">🔒</div><div class="mini-name">${t.name}<br>還差 ${hoursLeft(t)} 小時</div>`;
+      d.onclick = () => {
+        document.getElementById('statusMsg').textContent=`🔒 再專注 ${hoursLeft(t)} 小時就能解鎖${t.name}`;
+      };
+      wrap.appendChild(d);
+      return;
+    }
     d.onclick = () => {
       selTree = t;
       document.querySelectorAll('.picker-item').forEach(x=>x.classList.remove('selected'));
@@ -577,7 +595,11 @@ function finishFocus() {
 
   burstPetals();
   const entry={tree:selTree.id,emoji:selTree.emoji,name:selTree.name,mins:Math.round(totalTime/60),date:todayStr(),dead:false};
+  const minsBefore=totalFocusMins();
   garden.push(entry); save(); saveToSupabase(entry);
+  const unlocked=TREES.filter(t=>!isUnlocked(t,minsBefore)&&isUnlocked(t));
+  buildPicker();
+  if(unlocked.length) showUnlock(unlocked);
   for(let i=0;i<10;i++) setTimeout(()=>spawnParticle(['🌸','🌺','🍀','✨','🌿'][Math.floor(Math.random()*5)]),i*100);
 
   document.getElementById('overlaySub').textContent=`${entry.mins} 分鐘的 ${entry.name} 已種進森林！接著休息 5 分鐘`;
@@ -597,6 +619,19 @@ function finishFocus() {
 
 function dismissOverlay() {
   document.getElementById('overlay').style.display='none';
+}
+
+// 獨立圖層，不會被休息結束的提示蓋掉
+function showUnlock(trees) {
+  const m=document.createElement('div');
+  m.className='custom-modal-backdrop'; m.style.zIndex=600;
+  m.innerHTML=`<div class="custom-modal" role="dialog" aria-modal="true" style="text-align:center;">
+    <div class="overlay-emoji">${trees.map(t=>t.emoji).join('')}</div>
+    <div class="overlay-title">🎉 解鎖新樹種！</div>
+    <div class="overlay-sub">${trees.map(t=>t.name).join('、')}可以種了</div>
+    <div class="custom-modal-btns"><button class="custom-confirm">太棒了</button></div></div>`;
+  m.querySelector('button').onclick=()=>m.remove();
+  document.body.appendChild(m);
 }
 
 // ─────────────────────────────────────────
@@ -805,6 +840,7 @@ function resetUI() {
   const customBtn = document.getElementById('customModeBtn');
   if(customBtn) customBtn.textContent = '自訂';
   showTime(curMode*60);
+  buildPicker();
   go('timer');
 }
 
