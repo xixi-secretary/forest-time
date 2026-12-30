@@ -183,7 +183,7 @@ body{font-family:'Noto Serif TC',serif;background:var(--bg);min-height:100vh;dis
 /* ── 版面與字級 ── */
 body{padding-top:env(safe-area-inset-top,0px);}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:100;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--green-pale);}
-.nav-tab{flex:1;max-width:150px;min-height:48px;font-size:14px;}
+.nav-tab{flex:1;max-width:150px;min-height:52px;font-size:16px;}
 .screen,#gardenScreen{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));}
 #gardenScreen{min-height:0;}
 body.on-garden{background:#17251d;}
@@ -199,7 +199,8 @@ body.on-garden{background:#17251d;}
 .today-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;padding:8px 16px;}
 .today-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px;border-radius:var(--radius-sm);background:rgba(255,255,255,.07);color:#95d5b2;font-size:13px;}
 .today-card b{font-family:'Lora',serif;font-size:1.6rem;color:#d8f3dc;}
-.stats-section h3,.stat-card .s-lbl,.fav-cnt,.fav-mins{font-size:12px;}
+.stats-section h3{font-size:15px;color:var(--green-deep);font-weight:700;letter-spacing:.04em;}
+.stat-card .s-lbl,.fav-cnt,.fav-mins{font-size:12px;}
 .fav-mins{color:var(--green-mid);}
 .fav-name{font-size:15px;}
 .bar-day,.bar-min{font-size:11px;white-space:nowrap;}
@@ -619,9 +620,9 @@ function openCustomModal() {
   backdrop.innerHTML = `
     <div class="custom-modal">
       <div class="custom-modal-title">自訂時間</div>
-      <div class="custom-modal-val" id="customValDisplay">${customMinutes<1?30:customMinutes}</div>
-      <div class="custom-modal-unit" id="customUnit">${customMinutes<1?'秒':'分鐘'}</div>
-      <input class="custom-slider" type="range" min="0" max="90" value="${customMinutes<1?0:customMinutes}" id="customSlider"
+      <div class="custom-modal-val" id="customValDisplay">${Math.max(5,customMinutes)}</div>
+      <div class="custom-modal-unit" id="customUnit">分鐘</div>
+      <input class="custom-slider" type="range" min="5" max="90" value="${Math.max(5,customMinutes)}" id="customSlider"
         oninput="previewCustom(this.value)">
       <div class="custom-modal-btns">
         <button class="custom-cancel" onclick="closeCustomModal()">取消</button>
@@ -632,10 +633,8 @@ function openCustomModal() {
   backdrop.addEventListener('click', e=>{ if(e.target===backdrop) closeCustomModal(); });
 }
 
-// 滑桿 0 代表 30 秒，其餘為分鐘數
 function previewCustom(v) {
-  document.getElementById('customValDisplay').textContent=Number(v)===0?30:v;
-  document.getElementById('customUnit').textContent=Number(v)===0?'秒':'分鐘';
+  document.getElementById('customValDisplay').textContent=v;
 }
 
 function closeCustomModal() {
@@ -644,14 +643,14 @@ function closeCustomModal() {
 }
 
 function confirmCustomTime() {
-  const val = parseInt(document.getElementById('customSlider').value) || 0.5;
+  const val = Math.max(5,parseInt(document.getElementById('customSlider').value) || 5);
   customMinutes = val;
   closeCustomModal();
   curMode = val;
   document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
   const btn = document.getElementById('customModeBtn');
   btn.classList.add('active');
-  btn.textContent = val<1 ? '30秒' : val;
+  btn.textContent = val;
   showTime(val*60);
 }
 
@@ -788,7 +787,7 @@ function endBreak() {
   go('timer');
   showTime(curMode*60); setRing(0);
   document.getElementById('statusMsg').textContent='休息結束';
-  showModal('🌱','休息結束！',`要開始下一輪 ${curMode<1?'30 秒':curMode+' 分鐘'}專注嗎？`,[
+  showModal('🌱','休息結束！',`要開始下一輪 ${curMode} 分鐘專注嗎？`,[
     {text:'先不要', onClick:resetUI},
     {text:'開始下一輪', primary:true, onClick:startFocus}
   ]);
