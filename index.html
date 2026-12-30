@@ -97,17 +97,22 @@ body{font-family:'Noto Serif TC',serif;background:var(--bg);min-height:100vh;dis
 .status-msg.fail{color:var(--red);}
 
 /* ── PICKER ── */
-.picker-scroll-wrap{width:calc(100% + 32px);margin-left:-16px;margin-bottom:16px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 16px 10px;cursor:grab;}
-.picker-scroll-wrap::-webkit-scrollbar{display:none;}
-.picker-scroll-wrap:active{cursor:grabbing;}
-.tree-picker{display:grid;grid-template-rows:repeat(2,1fr);grid-auto-flow:column;grid-auto-columns:68px;gap:7px;width:max-content;}
-.picker-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 6px 7px;border-radius:14px;border:2px solid transparent;cursor:pointer;background:var(--surface2);transition:all .18s;width:68px;user-select:none;}
-.picker-item:hover{border-color:var(--green-pale);background:#fff;}
-.picker-item.selected{border-color:var(--green-mid);background:#fff;box-shadow:var(--shadow-sm);}
-.picker-item.locked{opacity:.6;cursor:not-allowed;}
-.picker-item.locked:hover{border-color:transparent;background:var(--surface2);}
-.picker-item .mini-tree{font-size:28px;line-height:1;}
-.picker-item .mini-name{font-size:.58rem;color:var(--green-mid);text-align:center;line-height:1.3;}
+.picker-scroll-wrap{width:100%;height:320px;margin-top:8px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex-shrink:0;}
+.tree-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:3px;}
+.picker-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 6px;min-height:104px;border-radius:14px;border:3px solid transparent;cursor:pointer;background:var(--surface2);transition:border-color .18s,background .18s;user-select:none;}
+.picker-item:hover{border-color:var(--green-pale);}
+.picker-item.selected{border-color:var(--green-mid);background:#fff;box-shadow:0 0 0 2px var(--green-pale);}
+.picker-item.locked{cursor:not-allowed;}
+.picker-item.locked:hover{border-color:transparent;}
+.picker-item .mini-tree{position:relative;width:44px;height:55px;}
+.picker-item .mini-tree .tree-icon{width:100%;height:100%;}
+.picker-item.locked .tree-icon{filter:brightness(0) opacity(.25);}
+.lock-icon{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);}
+.picker-item .mini-name{font-size:12px;color:var(--green-mid);text-align:center;line-height:1.3;}
+.tree-icon{display:block;overflow:visible;}
+.tree-icon.stage{width:1em;height:1.25em;}
+.overlay-emoji .tree-icon{display:inline-block;width:80px;height:100px;}
+.fav-emoji .tree-icon{width:34px;height:43px;}
 
 /* ── BUTTONS ── */
 .btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;margin-bottom:4px;}
@@ -189,9 +194,6 @@ body.on-garden{background:#17251d;}
 .btn,.custom-modal-btns button,#fgModal button{min-height:44px;font-size:15px!important;}
 .custom-slider{height:44px;background:linear-gradient(var(--green-pale),var(--green-pale)) center/100% 6px no-repeat;}
 .status-msg,.overlay-sub,.fg-text,.custom-modal [style*="font-size:.82rem"],#rankList>div:not(.fav-card),#fgModal [style*="font-size:.82rem"]{font-size:14px!important;}
-.tree-picker{grid-auto-columns:88px;}
-.picker-item{width:88px;min-height:80px;}
-.picker-item .mini-name{font-size:12px;}
 .garden-count,.garden-legend{font-size:13px;}
 .iso-info{font-size:14px;}
 .today-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;padding:8px 16px;}
@@ -254,12 +256,12 @@ body.on-garden{background:#17251d;}
   <div class="timer-below">
     <div class="timer-num" id="timerNum">25:00</div>
   </div>
-  <div class="btn-row" id="btnRow">
-    <button class="btn btn-primary" onclick="startFocus()">🌱 開始種植</button>
-  </div>
   <div class="status-msg" id="statusMsg">選好樹種，種下你的專注</div>
   <div class="picker-scroll-wrap" id="pickerScrollWrap">
     <div class="tree-picker" id="treePicker"></div>
+  </div>
+  <div class="btn-row" id="btnRow">
+    <button class="btn btn-primary" onclick="startFocus()">🌱 開始種植</button>
   </div>
 </div>
 
@@ -314,6 +316,57 @@ body.on-garden{background:#17251d;}
 </div>
 
 <script>
+// 樹的 SVG（60×75，樹幹底部在 (30,72)），光源左上
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const E=(x,y,rx,ry,f,a=0)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${a} ${x} ${y})"/>`;
+const P=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const L=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const G=n=>`url(#tg-${n})`;
+const GRADS={leaf:['#c4ea55','#62b83a','#2b7a32'],pine:['#63bd72','#2f8a57','#175540'],wood:['#c98b4e','#935a2c','#62381a'],
+  yellow:['#fff27a','#ffc928','#e58e0c'],red:['#ff7a62','#e23a2e','#a11d1c'],orange:['#ffaa45','#f0621f','#bd2f14'],
+  pink:['#ffe3ee','#ffacca','#ee719f'],rose:['#ff8da2','#ee4667','#b91f48'],purple:['#c493ee','#8a4cc4','#57278c'],
+  cream:['#fff8e6','#f3dfb6','#cfae7c'],willow:['#d5f06a','#8cc93c','#4f9230'],coco:['#c98f45','#8e5a22','#5d3812']};
+function gradDefs(){ return '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.entries(GRADS).map(([n,c])=>`<radialGradient id="tg-${n}" cx=".32" cy=".26" r=".85"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`).join('')+'</defs></svg>'; }
+const many=(pts,fn)=>pts.map(p=>fn(...[].concat(p))).join('');
+const balls=(pts,g)=>many(pts,(x,y,r)=>C(x,y,r,G(g)));
+const TRUNK=P('M22 72Q27 69 27 62L26 44H34L33 62Q33 69 38 72Q34 70.500 30 72Q26 70.500 22 72Z',G('wood'))+L('M30 56L20 42M30 52L41 40','#8a5329',3.500);
+const CROWN=[[14,37,11],[46,37,11],[30,40,11],[19,23,12],[41,23,12],[30,16,13],[30,29,13]];
+const leaf=(x,y,a,s,g='leaf')=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${P('M0 0C4-7 13-7 18 0C13 7 4 7 0 0Z',G(g))}${L('M1 0H13','#d8f29a',.7)}</g>`;
+const bloom=(x,y,r,petal,mid)=>many([0,72,144,216,288].map(a=>[a*Math.PI/180]),a=>C((x+Math.sin(a)*r).toFixed(1),(y-Math.cos(a)*r).toFixed(1),r*.8,petal))+C(x,y,r*.55,mid);
+const tiers=g=>[['M6 62Q17 54 20 42H40Q43 54 54 62Q48 66 42 63Q36 68 30 64Q24 68 18 63Q12 66 6 62Z'],['M11 47Q21 39 23 27H37Q39 39 49 47Q43 51 37 48Q30 53 23 48Q17 51 11 47Z'],['M16 31Q27 20 30 5Q33 20 44 31Q38 35 34 32Q30 36 26 32Q22 35 16 31Z']].map(d=>P(d[0],G(g))).join('');
+const PINE_TRUNK=P('M23 72Q27 69 27 58H33Q33 69 37 72Z',G('wood'));
+const fanLeaf=(x,y)=>P(`M${x} ${y+7}Q${x-2} ${y+2} ${x-10} ${y-1}Q${x-7} ${y-8} ${x-1} ${y-5}L${x} ${y-1}L${x+1} ${y-5}Q${x+7} ${y-8} ${x+10} ${y-1}Q${x+2} ${y+2} ${x} ${y+7}Z`,G('yellow'));
+const mapleLeaf=(x,y)=>P(`M${x} ${y-7}l2 4 4-2-1 5 3 1-5 4 1 2-4-1-4 1 1-2-5-4 3-1-1-5 4 2z`,G('orange'));
+const LEAVES=[[18,18],[31,11],[43,19],[12,31],[25,28],[38,29],[49,33],[20,41],[33,42],[44,43]];
+const lemon=(x,y)=>E(x,y,4.500,6,G('yellow'),20)+C(x-1.500,y-2,1,'#fffbd0');
+const TREE_SVG={
+  oak:()=>TRUNK+balls(CROWN,'leaf'),
+  pine:()=>PINE_TRUNK+tiers('pine'),
+  clover:()=>L('M30 72Q34 58 30 38','#3f8f32',4)+many([0,90,180,270],a=>`<path transform="rotate(${a} 30 34)" d="M30 34C10 32 12 12 23 13Q28 13 30 18Q32 13 37 13C48 12 50 32 30 34Z" fill="${G('leaf')}" stroke="#3c8c2e" stroke-width=".8"/>`+L(`M30 34L30 22`,'#b9e877',.8).replace('<path',`<path transform="rotate(${a} 30 34)"`))+C(30,34,2.500,'#a7dd5c'),
+  sunflower:()=>L('M30 72V34','#3f8f32',4)+leaf(30,60,-155,1.100)+leaf(30,55,-25,1.100)+many([0,26,51,77,103,129,154,180,206,231,257,283,309,334],a=>E(30,11,4,9,G('yellow')).replace(' transform="rotate(0 30 11)"',` transform="rotate(${a} 30 24)"`))+C(30,24,11,G('wood'))+many([[26,21],[31,19],[35,24],[28,26],[32,29],[30,24]],(x,y)=>C(x,y,1.200,'#5a3414')),
+  cactus:()=>L('M28 48H14V32M32 54H47V37','#3f9438',11)+L('M27 47H13V32M31 53H46V37','#6cc247',6)+P('M20 70V23Q20 11 30 11T40 23V70Q30 74 20 70Z',G('leaf'))+L('M26 18V67M34 18V67','#3f9438',1.200)+many([[22,28],[30,34],[38,26],[30,52],[23,60],[37,62],[10,34],[50,40]],(x,y)=>C(x,y,1,'#fff3a8'))+bloom(31,9,4,G('rose'),'#ffd54a'),
+  mushroom:()=>P('M21 68Q24 58 23 42H37Q36 58 39 68Q37 73 30 72.500Q23 73 21 68Z',G('cream'))+P('M4 40C4 20 17 9 30 9S56 20 56 40Q55 47 30 48Q5 47 4 40Z',G('red'))+E(30,45,17,3.500,G('cream'))+many([[16,28,5,4],[32,18,5,3.500],[46,31,4.500,5],[30,35,4,3],[9,40,2.500,2]],(x,y,a,b)=>E(x,y,a,b,'#fff4dc')),
+  palm:()=>P('M24 72Q34 52 27 27L33 26Q42 52 33 72Z',G('wood'))+L('M29 62h6M30 54h6M30 46h6M29 38h5','#d9a366',1.200)+['M30 25Q16 10 2 34Q15 22 30 29Z','M30 25Q14 0 3 13Q18 12 28 29Z','M30 25Q26 0 14 3Q26 10 27 27Z','M30 25Q38 0 52 5Q37 10 33 28Z','M30 25Q48 8 58 23Q44 18 31 30Z','M30 25Q46 16 55 43Q44 28 30 30Z'].map(d=>P(d,G('leaf'))).join('')+balls([[26,30,4.500],[34,31,4.500],[30,35,4]],'coco'),
+  bamboo:()=>many([[18,18,54],[31,5,67]],(x,y,h)=>`<rect x="${x}" y="${y}" width="9" height="${h}" rx="2" fill="${G('willow')}"/>`)+L('M18 36h9M18 54h9M31 23h9M31 41h9M31 58h9','#3f7d28',2)+leaf(19,35,-160,1)+leaf(19,35,155,.9)+leaf(39,23,-30,1.100)+leaf(39,41,10,1)+leaf(19,19,-135,.8)+leaf(39,23,25,.8),
+  rose:()=>L('M30 72V30','#3f8f32',3.500)+leaf(30,58,-160,1.200)+leaf(30,51,-20,1.200)+leaf(30,43,-145,.8)+balls([[30,23,15]],'red')+P('M15 23Q17 40 30 38Q43 40 45 23Q38 33 30 29Q22 33 15 23Z',G('red'))+L('M19 22Q22 9 36 11M41 18Q42 30 30 30Q20 29 22 20Q26 14 35 17Q37 25 29 25Q25 22 30 19','#9c1a1c',1.600)+L('M20 17Q25 10 31 10','#ff9a86',1.400),
+  vine:()=>TRUNK+balls([[13,27,10],[45,23,11],[29,15,12],[47,40,9]],'leaf')+L('M12 20Q1 15 4 8Q9 4 10 11M48 14Q52 3 57 7Q60 13 53 12M49 49Q58 52 54 58Q49 59 51 55','#5a9c34',1.300)+balls([[21,30,4.500],[29,29,4.500],[37,31,4.500],[25,37,4.500],[33,37,4.500],[21,37,3.500],[29,44,4.500],[36,43,3.500],[30,51,4]],'purple')+leaf(29,27,-150,.8),
+  sakura:()=>TRUNK+balls(CROWN,'pink')+many([[18,20],[33,13],[44,27],[13,37],[29,30],[39,41],[22,43]],(x,y)=>bloom(x,y,2.500,'#fff0f6','#f0709c')),
+  xmas:()=>PINE_TRUNK+tiers('pine')+L('M17 41Q30 49 42 39M13 56Q30 65 47 54','#ffd84d',1.800)+balls([[23,27,3],[39,45,3],[20,54,3]],'red')+balls([[33,21,3],[27,43,3],[35,59,3],[45,59,2.500]],'yellow')+P('M30 0l2.500 5 5.500 1-4 4 1 6-5-3-5 3 1-6-4-4 5.500-1z',G('yellow')),
+  maple:()=>TRUNK+balls(CROWN,'orange')+many(LEAVES,(x,y)=>`<g stroke="#ffb35c" stroke-width=".6">${mapleLeaf(x,y)}</g>`),
+  ginkgo:()=>TRUNK+balls(CROWN,'yellow')+many(LEAVES,(x,y)=>`<g stroke="#e8980f" stroke-width=".7">${fanLeaf(x,y)}</g>`),
+  willow:()=>TRUNK+balls([[30,18,14],[18,23,11],[42,23,11]],'willow')+many([[7,26,54],[13,19,62],[19,24,52],[25,14,42],[35,14,42],[41,24,52],[47,19,62],[53,26,54]],(x,y,e)=>{let s=L(`M30 14Q${x} ${y-12} ${x} ${e}`,'#6fae32',1.200);for(let i=y;i<e;i+=6)s+=E(x-2,i,1.600,4,G('willow'),30)+E(x+2,i+3,1.600,4,G('willow'),-30);return s;}),
+  plum:()=>P('M21 72Q29 68 27 58Q22 48 30 40L27 24L33 37Q41 42 34 52Q31 64 39 72Z',G('wood'))+L('M29 45Q17 40 16 29L7 23M16 30L19 15M32 38Q34 25 29 8M33 46Q46 40 46 26L53 17M46 31L39 20M34 56L51 52','#7a4724',3)+many([[7,23],[19,14],[15,32],[29,8],[31,23],[39,19],[53,16],[46,31],[51,52],[9,42],[42,43]],(x,y)=>bloom(x,y,2.800,G('rose'),'#ffd54a')),
+  lavender:()=>many([[9,31],[18,17],[30,7],[41,15],[51,29]],(x,y)=>{let s=L(`M30 70Q${x} 58 ${x} ${y}`,'#4f9a3a',1.800);for(let i=0;i<5;i++)s+=E(x-2.500,y+i*5,2.600,3.600,G('purple'),-30)+E(x+2.500,y+i*5+2,2.600,3.600,G('purple'),30);return s+C(x,y-3,2.500,G('purple'));})+[-58,-38,-18,18,38,58].map(a=>`<path transform="rotate(${a} 30 72)" d="M30 72Q25 58 30 45Q35 58 30 72Z" fill="${G('leaf')}"/>`).join(''),
+  tulip:()=>L('M30 72V36','#3f8f32',4)+P('M30 72Q6 66 7 34Q24 44 30 72Z',G('leaf'))+P('M30 72Q54 66 53 37Q36 45 30 72Z',G('leaf'))+P('M16 14Q22 16 25 20Q27 9 30 7Q33 9 35 20Q38 16 44 14Q49 41 30 42Q11 41 16 14Z',G('rose'))+P('M30 9Q18 25 30 41Q42 25 30 9Z',G('rose'))+L('M20 22Q19 32 24 36','#ffb3c0',1.500),
+  lotus:()=>L('M30 72V36M24 72L16 62M36 72L46 64','#4f9a4a',2.500)+E(15,61,14,7,G('pine'),-8)+E(46,64,13,7,G('leaf'),8)+L('M15 61L6 58M15 61L22 57M46 64L54 61M46 64L39 60','#bfe6a0',.7)+['M30 40Q4 39 3 25Q19 24 30 40Z','M30 40Q56 39 57 25Q41 24 30 40Z','M30 40Q9 30 14 13Q28 21 30 40Z','M30 40Q51 30 46 13Q32 21 30 40Z','M30 40Q18 22 30 6Q42 22 30 40Z','M30 41Q12 43 10 31Q24 31 30 41Z','M30 41Q48 43 50 31Q36 31 30 41Z'].map(d=>`<path d="${d}" fill="${G('pink')}" stroke="#ee719f" stroke-width=".6"/>`).join('')+E(30,35,7,4,G('yellow')),
+  lemon:()=>TRUNK+balls(CROWN,'leaf')+leaf(12,20,-140,.6)+leaf(44,13,-45,.6)+many([[19,24],[36,28],[46,38],[17,42],[33,43]],lemon),
+  dead:()=>L('M30 72V28M30 50L15 34V24M30 42L46 28V16M30 30L22 14M15 34L6 32M46 28l9-1','#8b7560',4.500)
+};
+// 植物圖示；dead 為枯樹
+const treeIcon=(id,cls='')=>`<svg class="tree-icon ${cls}" viewBox="0 0 60 75" aria-hidden="true">${(TREE_SVG[id]||TREE_SVG.oak)()}</svg>`;
+const LOCK_ICON='<svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#2d5a43" stroke-width="2.6"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="#2d5a43"/><circle cx="12" cy="16" r="1.8" fill="#fff"/></svg>';
+document.body.insertAdjacentHTML('afterbegin',gradDefs());
+
 // ─────────────────────────────────────────
 // SOIL CANVAS
 // ─────────────────────────────────────────
@@ -350,6 +403,14 @@ const TREES = [
   { id:'vine',     emoji:'🍇', name:'葡萄藤', emojis:['','🌱','🪴','🍃','🍇'], glow:'#c084fc', hours:30 },
   { id:'sakura',   emoji:'🌸', name:'櫻花',   emojis:['','🌱','🪴','🌸','🌸'], glow:'#f9a8d4', hours:40 },
   { id:'xmas',     emoji:'🎄', name:'聖誕樹', emojis:['','🌱','🪴','🎄','🎄'], glow:'#e2e8f0', hours:50 },
+  { id:'maple', emoji:'🍁', name:'楓樹', emojis:['','🌱','🪴','🍁','🍁'], glow:'#fb923c', hours:60 },
+  { id:'ginkgo', emoji:'🍂', name:'銀杏', emojis:['','🌱','🪴','🍂','🍂'], glow:'#fbbf24', hours:70 },
+  { id:'willow', emoji:'🌿', name:'柳樹', emojis:['','🌱','🪴','🌿','🌿'], glow:'#84cc16', hours:80 },
+  { id:'plum', emoji:'🌺', name:'梅花', emojis:['','🌱','🪴','🌺','🌺'], glow:'#f87171', hours:90 },
+  { id:'lavender', emoji:'💐', name:'薰衣草', emojis:['','🌱','🪴','💐','💐'], glow:'#c084fc', hours:100 },
+  { id:'tulip', emoji:'🌷', name:'鬱金香', emojis:['','🌱','🪴','🌷','🌷'], glow:'#fb7185', hours:120 },
+  { id:'lotus', emoji:'🪷', name:'荷花', emojis:['','🌱','🪴','🪷','🪷'], glow:'#f9a8d4', hours:150 },
+  { id:'lemon', emoji:'🍋', name:'檸檬樹', emojis:['','🌱','🪴','🍋','🍋'], glow:'#facc15', hours:200 },
 ];
 
 // ── 解鎖：累積成功專注時數（枯死不算） ──
@@ -453,11 +514,11 @@ function buildPicker() {
   TREES.forEach(t => {
     const d = document.createElement('div');
     d.className = 'picker-item'+(t.id===selTree.id?' selected':'');
-    d.innerHTML = `<div class="mini-tree">${t.emoji}</div><div class="mini-name">${t.name}</div>`;
+    d.innerHTML = `<div class="mini-tree">${treeIcon(t.id)}</div><div class="mini-name">${t.name}</div>`;
     if(!isUnlocked(t)){
       d.classList.add('locked');
       d.setAttribute('aria-disabled','true');
-      d.innerHTML = `<div class="mini-tree">🔒</div><div class="mini-name">${t.name}<br>還差 ${hoursLeft(t)} 小時</div>`;
+      d.innerHTML = `<div class="mini-tree">${treeIcon(t.id)}${LOCK_ICON}</div><div class="mini-name">${t.name}<br>還差 ${hoursLeft(t)} 小時</div>`;
       d.onclick = () => {
         document.getElementById('statusMsg').textContent=`🔒 再專注 ${hoursLeft(t)} 小時就能解鎖${t.name}`;
       };
@@ -487,8 +548,10 @@ function setStageDisplay(stageIdx, animate=true) {
   el.classList.remove('tree-grow-anim','tree-boom','tree-breathing','tree-glow');
   el.style.filter = '';
   el.style.fontSize = STAGE_FS[stageIdx];
-  if (emoji !== el.textContent) {
-    el.textContent = emoji;
+  const key = stageIdx>=3 ? 'svg:'+selTree.id : emoji;
+  if (key !== (el.dataset.key||'')) {
+    el.dataset.key = key;
+    if (stageIdx>=3) el.innerHTML = treeIcon(selTree.id,'stage'); else el.textContent = emoji;
     void el.offsetWidth;
     if (animate && stageIdx > 0) el.classList.add('tree-grow-anim');
   }
@@ -508,7 +571,8 @@ function setDeadDisplay() {
   const el = document.getElementById('treeEmojiDisplay');
   if (!el) return;
   el.classList.remove('tree-grow-anim','tree-boom','tree-breathing','tree-glow');
-  el.textContent = '🥀';
+  el.dataset.key = 'dead';
+  el.innerHTML = treeIcon('dead','stage');
   el.style.fontSize = '64px';
   el.style.filter = 'grayscale(.5) drop-shadow(0 4px 8px rgba(0,0,0,.2))';
 }
@@ -641,7 +705,7 @@ function finishFocus() {
 
   document.getElementById('overlaySub').textContent=`${entry.mins} 分鐘的 ${entry.name} 已種進森林！接著休息 5 分鐘`;
   const overlayEmojiEl = document.getElementById('overlayEmoji');
-  overlayEmojiEl.textContent = selTree.emojis[4]||selTree.emoji;
+  overlayEmojiEl.innerHTML = treeIcon(selTree.id);
   const gc = selTree.glow || '#52b788';
   const gcFade = gc + '88';
   // inject dynamic glow keyframes for this tree's color
@@ -663,7 +727,7 @@ function showUnlock(trees) {
   const m=document.createElement('div');
   m.className='custom-modal-backdrop'; m.style.zIndex=600;
   m.innerHTML=`<div class="custom-modal" role="dialog" aria-modal="true" style="text-align:center;">
-    <div class="overlay-emoji">${trees.map(t=>t.emoji).join('')}</div>
+    <div class="overlay-emoji">${trees.map(t=>treeIcon(t.id)).join('')}</div>
     <div class="overlay-title">🎉 解鎖新樹種！</div>
     <div class="overlay-sub">${trees.map(t=>t.name).join('、')}可以種了</div>
     <div class="custom-modal-btns"><button class="custom-confirm">太棒了</button></div></div>`;
@@ -883,33 +947,8 @@ function resetUI() {
 // ─────────────────────────────────────────
 // GARDEN
 // ─────────────────────────────────────────
-// 樹的 SVG（60×75，樹根在底部中央）
-const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
-const P=(d,f)=>`<path d="${d}" fill="${f}"/>`;
-const L=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-const TRUNK=P('M26 72L28 42h4l2 30z','#8a5a34');
-const crown=(a,b,c)=>C(18,38,13,a)+C(42,38,13,a)+C(30,25,17,b)+C(24,21,7,c);
-const pine=(a,b,c)=>TRUNK+P('M7 62L30 32l23 30q-23 7-46 0z',a)+P('M11 46L30 18l19 28q-19 6-38 0z',b)+P('M16 30L30 5l14 25q-14 5-28 0z',c);
-const dots=(pts,r,f)=>pts.map(p=>C(p[0],p[1],r,f)).join('');
-const SPOTS=[[16,34],[29,16],[43,31],[30,36],[21,24],[40,44]];
-const TREE_SVG={
-  oak:()=>TRUNK+crown('#4f8a34','#65a640','#86c153'),
-  sakura:()=>L('M30 72Q22 55 31 43M29 54L16 40M31 48L44 36','#4a2028',5)+crown('#ee9fc0','#f6bcd4','#fde0ec')+dots(SPOTS,2,'#fff'),
-  pine:()=>pine('#2f6b3f','#3b814b','#4c9a5a'),
-  clover:()=>L('M30 72Q33 55 30 38','#3f7d32',4)+dots([[30,20],[18,32],[42,32],[30,44]],12,'#48a54a')+C(30,32,5,'#a7dd7c'),
-  rose:()=>TRUNK+crown('#2f6e3b','#3d8749','#56a35c')+dots(SPOTS,4.5,'#d62f4b')+dots(SPOTS,1.8,'#ff8a9b'),
-  vine:()=>L('M14 72V22M46 72V22M10 24H50','#8a5a34',4)+crown('#5c9138','#73aa45','#92c25a')+[[18,42],[41,40],[30,30]].map(([x,y])=>dots([[x-4,y],[x+4,y],[x,y],[x-2,y+6],[x+2,y+6],[x,y+11]],3.6,'#8e4fc4')).join(''),
-  cactus:()=>L('M30 68V14','#3f8f5a',15)+L('M29 46H15V30M31 54H46V36','#4ba368',9)+L('M30 66V14','#77c58c',2)+C(30,7,4,'#ff8fb1'),
-  mushroom:()=>P('M22 72q4-18 3-32h10q-1 14 3 32z','#f3e6cc')+P('M5 44Q8 12 30 12T55 44Q30 52 5 44z','#d9482f')+dots([[18,32],[31,21],[43,35],[29,39]],4,'#fff3e0'),
-  xmas:()=>pine('#1f5c3a','#27704a','#33865a')+dots([[20,56],[38,58],[24,40],[37,37],[30,24]],3,'#ff5d5d')+dots([[31,52],[30,35]],3,'#ffd166')+P('M30 0l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z','#ffd166'),
-  bamboo:()=>L('M20 72V16M31 72V8M42 72V24','#7cae3f',6)+L('M17 52h6M17 32h6M28 46h6M28 26h6M39 54h6M39 38h6','#4f7d28',2)+L('M20 20L8 14M31 14l14-8M42 30l13-4M20 40L9 36','#58963a',4),
-  sunflower:()=>L('M30 72V32','#4f8a34',5)+P('M30 56Q12 44 10 54q8 10 20 2zM30 50q18-12 20-2-8 10-20 2z','#65a640')+dots([[30,9],[41,13],[46,24],[41,35],[30,39],[19,35],[14,24],[19,13]],7,'#ffc933')+C(30,24,12,'#7a4a22'),
-  palm:()=>L('M34 72Q38 48 29 26','#9a6b3c',7)+L('M29 24Q14 12 4 30M29 24Q18 2 6 8M29 24Q34 0 50 8M29 24Q48 14 56 34','#3f9a52',7)+dots([[25,29],[34,29]],4.5,'#7a4a22'),
-  dead:()=>L('M30 72V28M30 50L15 34V24M30 42L46 28V16M30 30L22 14M15 34L6 32M46 28l9-1','#8b7560',4.5)
-};
-
 // 各樹種樹幹底部在 SVG (60x75) 中的座標，未列出者為 [30,72]
-const TREE_BASE={palm:[34,73],cactus:[30,75]};
+const TREE_BASE={};
 // 樹浮在草皮上方 8px（避免陰影被地面遮住），沿視線方向補回位移，讓樹幹底部對準格子中心
 const TREE_LIFT=8, TREE_SHIFT=TREE_LIFT*Math.tan(55*Math.PI/180)/Math.SQRT2;
 
@@ -997,7 +1036,7 @@ function renderStats() {
     const [id,c]=sorted[i];
     const tDef=TREES.find(x=>x.id===id);
     const row=document.createElement('div'); row.className='fav-card';
-    row.innerHTML=`<div class="fav-rank-num">${medal}</div><div class="fav-emoji">${tDef?tDef.emoji:'🌳'}</div><div class="fav-info"><div class="fav-name">${tDef?tDef.name:'未知'}</div><div class="fav-bar-wrap"><div class="fav-bar" style="width:${Math.round(c/maxCnt*100)}%"></div></div><div class="fav-meta"><span class="fav-cnt">種了 ${c} 次</span><span class="fav-mins">共 ${minsByTree[id]||0} 分鐘</span></div></div>`;
+    row.innerHTML=`<div class="fav-rank-num">${medal}</div><div class="fav-emoji">${treeIcon(id)}</div><div class="fav-info"><div class="fav-name">${tDef?tDef.name:'未知'}</div><div class="fav-bar-wrap"><div class="fav-bar" style="width:${Math.round(c/maxCnt*100)}%"></div></div><div class="fav-meta"><span class="fav-cnt">種了 ${c} 次</span><span class="fav-mins">共 ${minsByTree[id]||0} 分鐘</span></div></div>`;
     rank.appendChild(row);
   });
 }
@@ -1230,16 +1269,6 @@ sb.auth.onAuthStateChange((event,session)=>{
 });
 
 sb.auth.getSession().then(({data:{session}})=>{initApp(session);});
-
-// drag-to-scroll picker
-(function(){
-  const wrap=document.getElementById('pickerScrollWrap');
-  let isDown=false,startX,scrollLeft;
-  wrap.addEventListener('mousedown',e=>{isDown=true;startX=e.pageX-wrap.offsetLeft;scrollLeft=wrap.scrollLeft;});
-  wrap.addEventListener('mouseleave',()=>isDown=false);
-  wrap.addEventListener('mouseup',()=>isDown=false);
-  wrap.addEventListener('mousemove',e=>{if(!isDown)return;e.preventDefault();const x=e.pageX-wrap.offsetLeft;wrap.scrollLeft=scrollLeft-(x-startX);});
-})();
 
 // ── PWA SERVICE WORKER ──
 if('serviceWorker' in navigator){
