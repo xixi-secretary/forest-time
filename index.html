@@ -97,7 +97,7 @@ body{font-family:'Noto Serif TC',serif;background:var(--bg);min-height:100vh;dis
 .status-msg.fail{color:var(--red);}
 
 /* ── PICKER ── */
-.picker-scroll-wrap{width:100%;height:320px;margin-top:8px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex-shrink:0;}
+.picker-scroll-wrap{width:100%;margin-top:12px;flex-shrink:0;}
 .tree-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:3px;}
 .picker-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 6px;min-height:104px;border-radius:14px;border:3px solid transparent;cursor:pointer;background:var(--surface2);transition:border-color .18s,background .18s;user-select:none;}
 .picker-item:hover{border-color:var(--green-pale);}
@@ -208,6 +208,25 @@ body.on-garden{background:#17251d;}
 .bar-col{min-width:34px;}
 .bar{flex-shrink:0;}
 .logout-btn{width:100%;min-height:48px;border-radius:var(--radius-pill);border:1.5px solid var(--green-pale);background:var(--surface);font-family:'Noto Serif TC',serif;font-size:15px;color:var(--green-mid);cursor:pointer;}
+/* ── 種樹頁版面 ── */
+#timerScreen .mode-row{margin:10px 0 8px;}
+#timerScreen .progress-info{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:13px;line-height:1.5;color:var(--green-mid);}
+#timerScreen .progress-name{font-size:15px;color:var(--green-deep);}
+/* 計時、休息時（時間按鈕隱藏）一併隱藏進度資訊 */
+#modeRow[style*="none"] + .progress-info{display:none;}
+#timerScreen .status-msg{margin:6px 0 0;}
+#timerScreen .status-msg:empty{display:none;}
+#timerScreen .btn-row{margin:10px 0 0;}
+@media (max-height:600px){
+  #timerScreen{padding-top:6px;}
+  #timerScreen .timer-below{margin-top:6px;}
+  #timerScreen .mode-row{margin:6px 0 4px;}
+  #timerScreen .btn-row{margin-top:6px;}
+}
+@media (max-width:360px){
+  #timerScreen .mode-row{gap:4px;flex-wrap:nowrap;}
+  #timerScreen .mode-btn{min-width:48px;padding:5px 8px;}
+}
 </style>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -236,13 +255,6 @@ body.on-garden{background:#17251d;}
 
 <!-- TIMER -->
 <div class="screen active" id="timerScreen">
-  <div class="mode-row" id="modeRow">
-    <button class="mode-btn active" onclick="setMode(25)">25</button>
-    <button class="mode-btn" onclick="setMode(30)">30</button>
-    <button class="mode-btn" onclick="setMode(35)">35</button>
-    <button class="mode-btn" onclick="setMode(40)">40</button>
-    <button class="mode-btn" id="customModeBtn" onclick="openCustomModal()">自訂</button>
-  </div>
   <div class="ring-wrap">
     <svg class="ring-svg" viewBox="0 0 270 270">
       <circle class="ring-track" cx="135" cy="135" r="115"/>
@@ -256,12 +268,24 @@ body.on-garden{background:#17251d;}
   <div class="timer-below">
     <div class="timer-num" id="timerNum">25:00</div>
   </div>
-  <div class="status-msg" id="statusMsg">選好樹種，種下你的專注</div>
-  <div class="picker-scroll-wrap" id="pickerScrollWrap">
-    <div class="tree-picker" id="treePicker"></div>
+  <div class="mode-row" id="modeRow">
+    <button class="mode-btn active" onclick="setMode(25)">25</button>
+    <button class="mode-btn" onclick="setMode(30)">30</button>
+    <button class="mode-btn" onclick="setMode(35)">35</button>
+    <button class="mode-btn" onclick="setMode(40)">40</button>
+    <button class="mode-btn" id="customModeBtn" onclick="openCustomModal()">自訂</button>
   </div>
+  <div class="progress-info" id="progressInfo" aria-live="polite">
+    <div class="progress-name">目前選擇：<b id="progName"></b></div>
+    <div id="progTotal"></div>
+    <div id="progNext"></div>
+  </div>
+  <div class="status-msg" id="statusMsg"></div>
   <div class="btn-row" id="btnRow">
     <button class="btn btn-primary" onclick="startFocus()">🌱 開始種植</button>
+  </div>
+  <div class="picker-scroll-wrap" id="pickerScrollWrap">
+    <div class="tree-picker" id="treePicker"></div>
   </div>
 </div>
 
@@ -530,9 +554,20 @@ function buildPicker() {
       document.querySelectorAll('.picker-item').forEach(x=>x.classList.remove('selected'));
       d.classList.add('selected');
       setStageDisplay(0, false);
+      document.getElementById('statusMsg').textContent='';
+      updateProgress();
     };
     wrap.appendChild(d);
   });
+  updateProgress();
+}
+
+// 進度資訊（僅顯示用）
+function updateProgress() {
+  const next=TREES.filter(t=>!isUnlocked(t)).sort((a,b)=>a.hours-b.hours)[0];
+  document.getElementById('progName').textContent=selTree.name;
+  document.getElementById('progTotal').textContent=`累積專注 ${Math.floor(totalFocusMins()/6)/10} 小時`;
+  document.getElementById('progNext').textContent=next?`再 ${hoursLeft(next)} 小時解鎖${next.name}`:'全部植物已解鎖';
 }
 
 // ─────────────────────────────────────────
@@ -931,7 +966,7 @@ function resetUI() {
   setRing(0);
   document.getElementById('ringFill').classList.remove('dying');
   document.getElementById('statusMsg').className='status-msg';
-  document.getElementById('statusMsg').textContent='選好樹種，種下你的專注';
+  document.getElementById('statusMsg').textContent='';
   document.getElementById('modeRow').style.display='flex';
   document.getElementById('pickerScrollWrap').style.display='block';
   const el=document.getElementById('treeEmojiDisplay');
