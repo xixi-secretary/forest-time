@@ -275,11 +275,6 @@ body.on-garden{background:#17251d;}
     <button class="mode-btn" onclick="setMode(40)">40</button>
     <button class="mode-btn" id="customModeBtn" onclick="openCustomModal()">自訂</button>
   </div>
-  <div class="progress-info" id="progressInfo" aria-live="polite">
-    <div class="progress-name">目前選擇：<b id="progName"></b></div>
-    <div id="progTotal"></div>
-    <div id="progNext"></div>
-  </div>
   <div class="status-msg" id="statusMsg"></div>
   <div class="btn-row" id="btnRow">
     <button class="btn btn-primary" onclick="startFocus()">🌱 開始種植</button>
@@ -555,19 +550,9 @@ function buildPicker() {
       d.classList.add('selected');
       setStageDisplay(0, false);
       document.getElementById('statusMsg').textContent='';
-      updateProgress();
-    };
+        };
     wrap.appendChild(d);
   });
-  updateProgress();
-}
-
-// 進度資訊（僅顯示用）
-function updateProgress() {
-  const next=TREES.filter(t=>!isUnlocked(t)).sort((a,b)=>a.hours-b.hours)[0];
-  document.getElementById('progName').textContent=selTree.name;
-  document.getElementById('progTotal').textContent=`累積專注 ${Math.floor(totalFocusMins()/6)/10} 小時`;
-  document.getElementById('progNext').textContent=next?`再 ${hoursLeft(next)} 小時解鎖${next.name}`:'全部植物已解鎖';
 }
 
 // ─────────────────────────────────────────
