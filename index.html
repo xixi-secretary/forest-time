@@ -274,7 +274,6 @@ body.on-garden{background:#17251d;}
     <button class="mode-btn" onclick="setMode(30)">30</button>
     <button class="mode-btn" onclick="setMode(35)">35</button>
     <button class="mode-btn" onclick="setMode(40)">40</button>
-    <button class="mode-btn" id="customModeBtn" onclick="openCustomModal()">自訂</button>
   </div>
   <div class="status-msg" id="statusMsg"></div>
   <div class="btn-row" id="btnRow">
@@ -610,50 +609,6 @@ function setMode(m) {
   showTime(curMode*60);
 }
 
-let customMinutes = 25;
-
-function openCustomModal() {
-  if(isRunning) return;
-  const backdrop = document.createElement('div');
-  backdrop.className = 'custom-modal-backdrop';
-  backdrop.id = 'customModalBackdrop';
-  backdrop.innerHTML = `
-    <div class="custom-modal">
-      <div class="custom-modal-title">自訂時間</div>
-      <div class="custom-modal-val" id="customValDisplay">${Math.max(5,customMinutes)}</div>
-      <div class="custom-modal-unit" id="customUnit">分鐘</div>
-      <input class="custom-slider" type="range" min="5" max="90" value="${Math.max(5,customMinutes)}" id="customSlider"
-        oninput="previewCustom(this.value)">
-      <div class="custom-modal-btns">
-        <button class="custom-cancel" onclick="closeCustomModal()">取消</button>
-        <button class="custom-confirm" onclick="confirmCustomTime()">確認</button>
-      </div>
-    </div>`;
-  document.body.appendChild(backdrop);
-  backdrop.addEventListener('click', e=>{ if(e.target===backdrop) closeCustomModal(); });
-}
-
-function previewCustom(v) {
-  document.getElementById('customValDisplay').textContent=v;
-}
-
-function closeCustomModal() {
-  const el = document.getElementById('customModalBackdrop');
-  if(el) el.remove();
-}
-
-function confirmCustomTime() {
-  const val = Math.max(5,parseInt(document.getElementById('customSlider').value) || 5);
-  customMinutes = val;
-  closeCustomModal();
-  curMode = val;
-  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
-  const btn = document.getElementById('customModeBtn');
-  btn.classList.add('active');
-  btn.textContent = val;
-  showTime(val*60);
-}
-
 function showTime(s) {
   s = Math.round(s);
   const m=Math.floor(s/60), sec=s%60;
@@ -956,9 +911,6 @@ function resetUI() {
   const el=document.getElementById('treeEmojiDisplay');
   if(el){ el.classList.remove('tree-breathing','tree-boom','tree-grow-anim','tree-glow'); el.style.filter=''; }
   document.getElementById('btnRow').innerHTML=`<button class="btn btn-primary" onclick="startFocus()">🌱 開始種植</button>`;
-  // restore custom button label
-  const customBtn = document.getElementById('customModeBtn');
-  if(customBtn) customBtn.textContent = '自訂';
   showTime(curMode*60);
   buildPicker();
 }
